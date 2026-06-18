@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⬡ GSL Assembly Quality Assurance HUD</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #f0f4f8;
+            --bg-panel: rgba(255, 255, 255, 0.9);
+            --bg-card: rgba(240, 244, 248, 0.75);
+            --accent: #e28743;
+            --accent-glow: rgba(226, 135, 67, 0.25);
+            --success: #22c55e;
+            --success-glow: rgba(34, 197, 94, 0.3);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.3);
+            --info: #3b82f6;
+            --text-pri: #0f172a;
+            --text-sec: #475569;
+            --border: rgba(186, 193, 204, 0.7);
+            --border-glow: rgba(59, 130, 246, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: radial-gradient(circle at top, #f8fafc 0%, #e2e8f0 100%);
+            color: var(--text-pri);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-hexagon {
+            color: var(--accent);
+            font-size: 24px;
+            font-weight: 700;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .logo-title {
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            color: var(--text-pri);
+        }
+
+        .system-meta {
+            display: flex;
+            gap: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--bg-card);
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            color: var(--text-sec);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-sec);
+            display: inline-block;
+        }
+
+        .status-dot.active {
+            background-color: var(--success);
+            box-shadow: 0 0 8px var(--success-glow);
+        }
+
+        .status-dot.warning {
+            background-color: #d29922;
+            box-shadow: 0 0 8px rgba(210, 153, 34, 0.5);
+        }
+
+        /* ── Main Dashboard ── */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 340px 1fr 340px;
+            gap: 16px;
+            padding: 16px;
+            flex-grow: 1;
+            max-width: 1800px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* ── Panel Styles ── */
+        .glass-panel {
+            background: var(--bg-panel);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: 0 8px 32px 0 rgba(100, 110, 130, 0.1);
+        }
+
+        .panel-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ── Quality Status Flag ── */
+        .flag-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px 16px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 20px;
+            letter-spacing: 1.5px;
+            color: var(--text-sec);
+            transition: all 0.4s ease;
+        }
+
+        .flag-box.pass {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.25) 100%);
+            border-color: var(--success);
+            color: #15803d;
+            box-shadow: inset 0 0 20px rgba(34, 197, 94, 0.1), 0 0 16px var(--success-glow);
+            animation: pulse-green 2s infinite alternate;
+        }
+
+        .flag-box.fail {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.25) 100%);
+            border-color: var(--danger);
+            color: #b91c1c;
+            box-shadow: inset 0 0 20px rgba(239, 68, 68, 0.1), 0 0 16px var(--danger-glow);
+            animation: pulse-red 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-green {
+            0% { box-shadow: inset 0 0 20px rgba(34, 197, 94, 0.1), 0 0 8px rgba(34, 197, 94, 0.25); }
+            100% { box-shadow: inset 0 0 25px rgba(34, 197, 94, 0.2), 0 0 16px rgba(34, 197, 94, 0.5); }
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: inset 0 0 20px rgba(239, 68, 68, 0.1), 0 0 8px rgba(239, 68, 68, 0.25); }
+            100% { box-shadow: inset 0 0 25px rgba(239, 68, 68, 0.2), 0 0 18px rgba(239, 68, 68, 0.55); }
+        }
+
+        /* ── Checklist ── */
+        .checklist {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-pri);
+        }
+
+        .checklist-item.ok {
+            border-color: rgba(34, 197, 94, 0.4);
+            background: rgba(34, 197, 94, 0.03);
+        }
+
+        .checklist-item.missing {
+            border-color: rgba(239, 68, 68, 0.4);
+            background: rgba(239, 68, 68, 0.03);
+        }
+
+        .chk-icon {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .chk-icon.ok { color: var(--success); }
+        .chk-icon.err { color: var(--danger); }
+
+        /* ── Video Feed Panel ── */
+        .feed-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            padding: 10px;
+            min-height: 480px;
+        }
+
+        .feed-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid var(--border);
+        }
+
+        .feed-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .no-signal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .no-signal-icon {
+            font-size: 48px;
+            color: var(--border);
+            animation: blink-soft 2s infinite alternate;
+        }
+
+        @keyframes blink-soft {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.8; }
+        }
+
+        /* ── Component Stats Panel ── */
+        .stats-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            max-height: 520px;
+            padding-right: 4px;
+        }
+
+        .stats-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .comp-name-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .comp-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        .comp-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            text-transform: capitalize;
+            color: var(--text-pri);
+        }
+
+        .comp-val {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-pri);
+        }
+
+        .progress-bar-bg {
+            background: rgba(148, 163, 184, 0.2);
+            height: 6px;
+            border-radius: 3px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* ── Settings Form ── */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-sec);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"] {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-pri);
+            padding: 8px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 6px rgba(226, 135, 67, 0.2);
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 4px;
+            color: var(--text-pri);
+        }
+
+        .checkbox-container input {
+            display: none;
+        }
+
+        .custom-chk {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        .checkbox-container input:checked + .custom-chk {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .checkbox-container input:checked + .custom-chk::after {
+            content: "✓";
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .save-btn {
+            background: var(--accent);
+            border: none;
+            color: #ffffff;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 4px;
+        }
+
+        .save-btn:hover {
+            opacity: 0.95;
+            box-shadow: 0 4px 8px var(--accent-glow);
+        }
+
+        .save-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* ── Scrollbars ── */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.5);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-sec);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <span class="logo-hexagon">⬡</span>
+            <h1 class="logo-title">GSL Assembly QA</h1>
+        </div>
+        <div class="system-meta">
+            <div class="meta-item">
+                <span class="status-dot active" id="camera-status-dot"></span>
+                <span id="camera-status-text">DISCONNECTED</span>
+            </div>
+            <div class="meta-item">
+                <span>FPS:</span>
+                <span id="fps-val" style="color: var(--success); font-weight: 700;">--</span>
+            </div>
+            <div class="meta-item">
+                <span>LATENCY:</span>
+                <span id="latency-val" style="color: var(--info); font-weight: 700;">-- ms</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- ── Left Panel: Quality Flag & Checklist ── -->
+        <div class="glass-panel">
+            <div class="panel-title">Quality Assurance Flag</div>
+            <div class="flag-box" id="flag-indicator">AI STANDBY</div>
+
+            <div class="panel-title">Safety Compliance</div>
+            <div class="flag-box" id="safety-indicator">GLOVES STANDBY</div>
+
+            <div class="panel-title">Active Assembly Step</div>
+            <div class="flag-box" id="step-badge" style="font-size: 14px; padding: 12px; background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.3); color: var(--info);">
+                <span id="step-number" style="font-weight: 700; display: block; margin-bottom: 2px;">STEP 1</span>
+                <span id="step-desc" style="font-size: 11.5px; font-weight: 400; color: var(--text-sec);">Loading...</span>
+            </div>
+
+            <div class="panel-title">Verification Checklist</div>
+            <div class="checklist">
+                <div class="checklist-item" id="chk-bracket">
+                    <span>GSL Bracket (1)</span>
+                    <span class="chk-icon" id="chk-bracket-icon">-</span>
+                </div>
+                <div class="checklist-item" id="chk-inserts">
+                    <span>Inserts (>=4)</span>
+                    <span class="chk-icon" id="chk-inserts-icon">-</span>
+                </div>
+                <div class="checklist-item" id="chk-brush">
+                    <span>Rubber Brush (>=1)</span>
+                    <span class="chk-icon" id="chk-brush-icon">-</span>
+                </div>
+                <div class="checklist-item" id="chk-bushes">
+                    <span>Rubber Bushes (>=8)</span>
+                    <span class="chk-icon" id="chk-bushes-icon">-</span>
+                </div>
+                <div class="checklist-item" id="chk-ratio">
+                    <span>Bushes to Inserts (2:1 Ratio)</span>
+                    <span class="chk-icon" id="chk-ratio-icon">-</span>
+                </div>
+                <div class="checklist-item" id="chk-gloves">
+                    <span>Operator Gloves Detected</span>
+                    <span class="chk-icon" id="chk-gloves-icon">-</span>
+                </div>
+            </div>
+
+            <!-- Panel spacer -->
+            <div style="flex-grow: 1;"></div>
+
+            <div class="panel-title">System Settings</div>
+            <div class="form-group">
+                <label for="cam-src">Camera Source (webcam index or RTSP)</label>
+                <input type="text" id="cam-src" value="0">
+            </div>
+            <div class="form-group">
+                <label for="model-path">Model Weights File (.PT)</label>
+                <input type="text" id="model-path" value="runs/segment/train-4/weights/best.pt">
+            </div>
+            <label class="checkbox-container">
+                <input type="checkbox" id="toggle-ai" checked>
+                <span class="custom-chk"></span>
+                Enable Real-Time AI Inference
+            </label>
+            <button class="save-btn" onclick="saveSettings()">Save & Reload</button>
+            <div id="model-status-lbl" style="font-size: 11px; text-align: center; color: var(--text-sec); font-family: 'JetBrains Mono', monospace;"></div>
+        </div>
+
+        <!-- ── Center Panel: Live Video Feed ── -->
+        <div class="glass-panel feed-panel">
+            <div class="panel-title" style="width: 100%;">Live Video Stream</div>
+            <div class="feed-container">
+                <img src="/video_feed" id="video-stream" class="feed-image" onerror="handleStreamError()">
+                <div class="no-signal-overlay" id="no-signal" style="display: none;">
+                    <div class="no-signal-icon">⚠</div>
+                    <div style="font-weight: 600; font-size: 18px; color: var(--text-sec)">NO SIGNAL</div>
+                    <div style="font-size: 12px; color: var(--text-sec)">Check camera settings or connection status</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Right Panel: Component Counts ── -->
+        <div class="glass-panel">
+            <div class="panel-title">Component Tracker</div>
+            <div class="stats-list" id="stats-list">
+                <!-- Javascript will render component rows here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CLASS_NAMES = [
+            "brush_holder", "brush_setter", "fixer", "gloves",
+            "gsl_bracket", "insert", "rubber_brush", "rubber_bush"
+        ];
+
+        const CLASS_COLORS = [
+            "#ff6347", // Tomato
+            "#ee82ee", // Violet
+            "#1e90ff", // Dodger Blue
+            "#2e8b57", // Sea Green
+            "#ffd700", // Gold
+            "#00ff7f", // Spring Green
+            "#ff7f50", // Coral
+            "#da70d6"  // Orchid
+        ];
+
+        // Component expected max values for progress bars
+        const EXPECTED_LIMITS = {
+            "brush_holder": 1,
+            "brush_setter": 1,
+            "fixer": 2,
+            "gloves": 2,
+            "gsl_bracket": 1,
+            "insert": 4,
+            "rubber_brush": 1,
+            "rubber_bush": 8
+        };
+
+        // Initialize Stats List elements
+        const statsList = document.getElementById("stats-list");
+        CLASS_NAMES.forEach((name, idx) => {
+            const html = `
+                <div class="stats-item">
+                    <div class="stats-row">
+                        <div class="comp-name-group">
+                            <span class="comp-dot" style="background-color: ${CLASS_COLORS[idx]}"></span>
+                            <span class="comp-name">${name.replace('_', ' ')}</span>
+                        </div>
+                        <span class="comp-val" id="cnt-${name}">0</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" id="bar-${name}" style="background-color: ${CLASS_COLORS[idx]}; width: 0%"></div>
+                    </div>
+                </div>
+            `;
+            statsList.innerHTML += html;
+        });
+
+        function handleStreamError() {
+            document.getElementById("no-signal").style.display = "flex";
+            document.getElementById("video-stream").style.display = "none";
+        }
+
+        function restoreStream() {
+            document.getElementById("no-signal").style.display = "none";
+            document.getElementById("video-stream").style.display = "block";
+        }
+
+        // Fetch dashboard data
+        async function fetchStatus() {
+            try {
+                const response = await fetch("/api/status");
+                const data = await response.json();
+                
+                // Update header stats
+                document.getElementById("fps-val").innerText = data.fps;
+                document.getElementById("latency-val").innerText = `${data.latency_ms} ms`;
+                
+                // Connection dot & text
+                const connDot = document.getElementById("camera-status-dot");
+                const connText = document.getElementById("camera-status-text");
+                connText.innerText = data.connection_status.toUpperCase();
+                
+                if (data.connection_status === "Connected") {
+                    connDot.className = "status-dot active";
+                    restoreStream();
+                } else if (data.connection_status === "Connecting...") {
+                    connDot.className = "status-dot warning";
+                } else {
+                    connDot.className = "status-dot";
+                    handleStreamError();
+                }
+
+                // Model status
+                document.getElementById("model-status-lbl").innerText = `Status: ${data.model_status}`;
+
+                // Update component counters and progress bars
+                CLASS_NAMES.forEach(name => {
+                    const count = data.class_counts[name] || 0;
+                    document.getElementById(`cnt-${name}`).innerText = count;
+                    
+                    const maxLimit = EXPECTED_LIMITS[name] || 1;
+                    const pct = Math.min(100, Math.round((count / maxLimit) * 100));
+                    document.getElementById(`bar-${name}`).style.width = `${pct}%`;
+                });
+
+                // Update checklist indicators
+                updateChecklistItem("chk-bracket", "chk-bracket-icon", data.rules_status.bracket);
+                updateChecklistItem("chk-inserts", "chk-inserts-icon", data.rules_status.inserts);
+                updateChecklistItem("chk-brush", "chk-brush-icon", data.rules_status.brush);
+                updateChecklistItem("chk-bushes", "chk-bushes-icon", data.rules_status.bushes);
+                updateChecklistItem("chk-ratio", "chk-ratio-icon", data.rules_status.ratio);
+                updateChecklistItem("chk-gloves", "chk-gloves-icon", data.rules_status.gloves);
+
+                // Update assembly step badge
+                const stepNum = document.getElementById("step-number");
+                const stepDesc = document.getElementById("step-desc");
+                const stepBadge = document.getElementById("step-badge");
+                if (data.current_step === "STEP_1") {
+                    stepNum.innerText = "STEP 1/4";
+                    stepDesc.innerText = data.step_description;
+                    stepBadge.style.background = "rgba(59, 130, 246, 0.08)";
+                    stepBadge.style.color = "var(--info)";
+                    stepBadge.style.borderColor = "rgba(59, 130, 246, 0.3)";
+                } else if (data.current_step === "STEP_2") {
+                    stepNum.innerText = "STEP 2/4";
+                    stepDesc.innerText = data.step_description;
+                    stepBadge.style.background = "rgba(226, 135, 67, 0.08)";
+                    stepBadge.style.color = "var(--accent)";
+                    stepBadge.style.borderColor = "rgba(226, 135, 67, 0.3)";
+                } else if (data.current_step === "STEP_3") {
+                    stepNum.innerText = "STEP 3/4";
+                    stepDesc.innerText = data.step_description;
+                    stepBadge.style.background = "rgba(210, 153, 34, 0.08)";
+                    stepBadge.style.color = "#d29922";
+                    stepBadge.style.borderColor = "rgba(210, 153, 34, 0.3)";
+                } else if (data.current_step === "STEP_4") {
+                    stepNum.innerText = "STEP 4/4";
+                    stepDesc.innerText = data.step_description;
+                    stepBadge.style.background = "rgba(168, 85, 247, 0.08)";
+                    stepBadge.style.color = "#a855f7";
+                    stepBadge.style.borderColor = "rgba(168, 85, 247, 0.3)";
+                } else {
+                    stepNum.innerText = "STAGE: COMPLETE";
+                    stepDesc.innerText = data.step_description;
+                    stepBadge.style.background = "rgba(34, 197, 94, 0.08)";
+                    stepBadge.style.color = "var(--success)";
+                    stepBadge.style.borderColor = "rgba(34, 197, 94, 0.3)";
+                }
+
+                // Update Quality QA Flag
+                const flagBox = document.getElementById("flag-indicator");
+                if (!data.enable_ai) {
+                    flagBox.innerText = "AI DEACTIVATED";
+                    flagBox.className = "flag-box";
+                } else if (data.assembly_passed) {
+                    flagBox.innerText = "ASSEMBLY PASSED";
+                    flagBox.className = "flag-box pass";
+                } else {
+                    flagBox.innerText = "REJECT / FAIL";
+                    flagBox.className = "flag-box fail";
+                }
+
+                // Update Safety QA Flag
+                const safetyBox = document.getElementById("safety-indicator");
+                if (!data.enable_ai) {
+                    safetyBox.innerText = "AI DEACTIVATED";
+                    safetyBox.className = "flag-box";
+                } else if (data.rules_status.gloves) {
+                    safetyBox.innerText = "GLOVES DETECTED";
+                    safetyBox.className = "flag-box pass";
+                } else {
+                    safetyBox.innerText = "NO GLOVES DETECTED";
+                    safetyBox.className = "flag-box fail";
+                }
+            } catch (err) {
+                console.error("Error fetching state: ", err);
+            }
+        }
+
+        function updateChecklistItem(itemId, iconId, status) {
+            const item = document.getElementById(itemId);
+            const icon = document.getElementById(iconId);
+            
+            if (status) {
+                item.className = "checklist-item ok";
+                icon.className = "chk-icon ok";
+                icon.innerText = "✓";
+            } else {
+                item.className = "checklist-item missing";
+                icon.className = "chk-icon err";
+                icon.innerText = "✗";
+            }
+        }
+
+        // Save dashboard configuration settings
+        async function saveSettings() {
+            const source = document.getElementById("cam-src").value;
+            const model = document.getElementById("model-path").value;
+            const enableAI = document.getElementById("toggle-ai").checked;
+
+            try {
+                const response = await fetch("/api/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        camera_source: source,
+                        model_path: model,
+                        enable_ai: enableAI
+                    })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert("Settings updated successfully!");
+                } else {
+                    alert(`Error updating settings: ${result.error}`);
+                }
+            } catch (err) {
+                alert(`Network error: ${err}`);
+            }
+        }
+
+        // Poll API status every 150ms
+        setInterval(fetchStatus, 150);
+        // Initial call
+        fetchStatus();
+    </script>
+</body>
+</html>

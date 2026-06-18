@@ -1,0 +1,169 @@
+INTERNSHIP PROJECT REPORT
+Submitted to
+TATA MOTORS LIMITED
+Assembly Shop Department
+Project Title
+AI-Based GSL Assembly Component Verification and Quality Control System using YOLOv8 Instance Segmentation
+Submitted by
+Ravikant
+B.Tech Student
+Project Guide: Mr. Ritesh Srivastava
+Mentor: Mr. Saravanan V
+Duration: 18th May 2025 – 12th June 2025
+
+Declaration
+I, Ravikant (B.Tech Student), hereby declare that this internship project report titled "AI-Based GSL Assembly Component Verification and Quality Control System using YOLOv8 Instance Segmentation" has been prepared by me during the course of my internship at Tata Motors Limited, Assembly Shop Department, from 7th May 2025 to 23rd June 2025.
+This report is submitted in partial fulfilment of the requirements of my academic programme. The work described in this report is original and has been carried out under the guidance of Mr. Ritesh Srivastava (Project Guide) and Mr. Pramod Singh (Mentor). Any references to external sources have been duly acknowledged.
+I further declare that this report has not been submitted to any other institution or university for the award of any degree or diploma.
+
+Ravikant
+B.Tech Student
+Date: 23rd June 2025
+
+Acknowledgement
+I take this opportunity to express my sincere gratitude to all those who have guided and supported me throughout the duration of this internship and the completion of this project.
+I am deeply grateful to Tata Motors Limited for providing me with the opportunity to work on a real-world industrial project within the Assembly Shop Department. This experience has been invaluable in bridging the gap between academic knowledge and practical application.
+I extend my heartfelt thanks to my Project Guide, Mr. Ritesh Srivastava, for his unwavering support, technical mentorship, and constructive feedback throughout the project. His insightful guidance helped me navigate complex engineering challenges and deliver a working solution.
+I am equally thankful to my Mentor, Mr. Pramod Singh, for his consistent encouragement, practical guidance, and patience in addressing my queries. His industry expertise greatly influenced the design and implementation of the system.
+I also acknowledge the support extended by the technical team at the Assembly Shop facility, whose cooperation during testing and deployment of the system was instrumental in the project's success.
+Finally, I thank my university for encouraging industry exposure as part of my academic curriculum.
+
+Abstract
+This report presents the design, development, and deployment of an AI-based GSL (Gearshift Lever) assembly component verification and quality control system integrated within the Assembly Shop at Tata Motors Limited. The system leverages YOLOv8, a state-of-the-art real-time instance segmentation architecture, in combination with OpenCV and a Tkinter-based dashboard, to identify and verify the correct assembly of components in real time.
+The verification pipeline reads a live RTSP stream from an IP camera installed above the GSL assembly station. Upon detecting the assembly components, the system identifies and segments eight distinct classes: brush_holder, brush_setter, fixer, gloves, gsl_bracket, insert, rubber_brush, and rubber_bush. The system automatically applies validation rules to confirm if the assembly is correct: it checks for the presence of the GSL Bracket, at least 4 metal Inserts, at least 1 Rubber Brush, and at least 4 Rubber Bushes.
+If all criteria are met, the dashboard displays a prominent GREEN FLAG ("ASSEMBLY PASSED"). If any components are missing, a RED FLAG ("REJECT / FAIL") is displayed with a checklist of missing items. The complete application was containerised using Docker for reliable and portable deployment on the factory's host systems.
+The project demonstrates the practical application of computer vision and deep learning in quality assurance and achieves high detection accuracy suitable for real-time production-line use.
+
+Table of Contents
+1.   Introduction  ....  5
+1.1   Company Overview  ....  5
+1.2   Problem Statement  ....  5
+1.3   Project Objectives  ....  6
+2.   System Architecture and Design  ....  6
+2.1   System Overview  ....  6
+2.2   Hardware Components  ....  7
+2.3   Software and Technology Stack  ....  7
+3.   GSL Component Classification and Rules  ....  8
+3.1   Model Classes and Identifiers  ....  8
+3.2   Quality Verification Logic  ....  8
+4.   Implementation  ....  9
+4.1   Dataset Preparation and Model Training  ....  9
+4.2   Detection and Segmentation Pipeline  ....  9
+4.3   Tkinter Quality Dashboard  ....  10
+4.4   Dockerisation and Deployment  ....  11
+5.   Results and Performance  ....  11
+5.1   Detection Output  ....  11
+5.2   Checklist and Flag Display  ....  12
+6.   Challenges and Solutions  ....  12
+7.   Conclusion and Future Scope  ....  13
+8.   References  ....  14
+
+Chapter 1: Introduction
+1.1 Company Overview
+Tata Motors Limited is one of India's largest automobile manufacturers and a globally recognised name in commercial and passenger vehicles. The Assembly Shop at Tata Motors Lucknow is a critical section of the manufacturing process, responsible for assembling complex mechanical components such as gearboxes and gearshift levers (GSL). The efficiency and accuracy of operations within the assembly shop directly affect the vehicle's transmission performance, driver comfort, and the overall throughput of the assembly line.
+
+1.2 Problem Statement
+In the GSL assembly line, workers manually assemble various small components (including brackets, rubber bushes, and metal inserts) onto the Gearshift Lever. Prior to this project, the verification of these parts was manual, relying purely on visual inspection by shop floor operators. Because components like inserts and bushes are small and repetitive, manual checks were prone to human error, occasionally allowing incomplete assemblies to progress downstream.
+The objective, therefore, was to create an automated computer vision system to monitor the assembly station, detect the components, segment their exact pixel boundaries, and programmatically verify the assembly's correctness (displaying a Green Flag for correct assembly and a Red Flag for missing parts) in real time.
+
+1.3 Project Objectives
+The primary objectives of this project were:
+- To develop a real-time instance segmentation system capable of detecting and outlining 8 classes of GSL assembly parts from a live feed.
+- To implement validation logic to verify correct assembly parts counts (Bracket, Inserts, Bushes, Brush).
+- To create a Tkinter quality dashboard that displays live video, segmented masks, real-time counters, a checklist, and a prominent Green/Red status flag.
+- To optimize training configuration (imgsz=320 on YOLOv8-seg) to ensure small components like inserts are accurately segmented.
+- To package the entire codebase into Docker for clean, environment-independent deployment.
+
+Chapter 2: System Architecture and Design
+2.1 System Overview
+The GSL Assembly Quality Assurance system operates as an end-to-end vision pipeline:
+1. Stream Acquisition: The system captures live video from an overhead IP camera via RTSP protocol.
+2. AI Segmentation Engine: Individual frames are scaled to 320x320 and passed to the trained YOLOv8 segmentation model, outputting polygon coordinates for all detected classes.
+3. Validation Module: A rule engine verifies the counts of detected parts against the correct GSL assembly specifications.
+4. Dashboard and UI: The main thread renders the live feed with segmented color overlays, updates the count sidebar, checks off items in the list, and flashes a large GREEN or RED status banner.
+
+2.2 Hardware Components
+- IP Camera: Overhead camera capturing high-resolution frames of the assembly table.
+- Network Switch / LAN: Connects the camera to the host computer.
+- Host PC: CPU-efficient workstation running the Python/Docker dashboard.
+- GSL Fixture: Holds the GSL bracket during assembly.
+
+2.3 Software and Technology Stack
+- Python 3.x: Main development language.
+- YOLOv8 (Ultralytics): Utilized for real-time instance segmentation (polygon outline).
+- OpenCV: Image preprocessing, BGR-to-RGB conversion, drawing masks, and overlays.
+- Tkinter: GUI framework for building the real-time Operator Dashboard.
+- Threading: Decoupling video capture and AI inference from the Tkinter mainloop to prevent GUI freezing.
+- Docker: Containerisation platform for unified development and production environment.
+
+Chapter 3: GSL Component Classification and Rules
+3.1 Model Classes and Identifiers
+The instance segmentation model is trained to identify 8 GSL assembly classes:
+- gsl_bracket (Class 4): The structural base plate.
+- insert (Class 5): The metal sleeve pins inserted into bracket holes.
+- rubber_bush (Class 7): The rubber dampers placed around the inserts.
+- rubber_brush (Class 6): The brush seal.
+- brush_holder (Class 0): Holds the brush component.
+- brush_setter (Class 1): Aligns the brush components.
+- fixer (Class 2): Structural fasteners.
+- gloves (Class 3): Tracks operator gloves for safety compliance.
+
+3.2 Quality Verification Logic
+Based on counts of segmented components, the rule engine determines the quality flag status:
+- GSL Bracket: Must be >= 1.
+- Metal Inserts: Must be >= 4.
+- Rubber Brush: Must be >= 1.
+- Rubber Bushes: Must be >= 4.
+
+If all four rules are met, the status is set to GREEN FLAG (ASSEMBLY PASSED). If any of the conditions fail, the status immediately switches to RED FLAG (REJECT / FAIL) and highlights the missing component in red on the operator checklist.
+
+Chapter 4: Implementation
+4.1 Dataset Preparation and Model Training
+The dataset consists of 1,200 frames extracted from assembly video recordings.
+- Initial annotation: 54 images were manually annotated with high-precision polygon coordinates.
+- Roboflow integration: The remaining frames were auto-annotated using our local segmentation pipeline and fast-uploaded to Roboflow using a custom multi-threaded `ThreadPoolExecutor` script, which synced 1,146 images in under 3.5 minutes.
+- Resolution Tuning: Training at `imgsz=224` caused small components (inserts and bushes) to vanish during backbone downsampling. Increasing resolution to `imgsz=320` resolved this, maintaining precise segmentations.
+- Training: Performed locally on CPU (80 epochs, batch size of 8, mosaic=0.0, learning rate 0.015).
+
+4.2 Detection and Segmentation Pipeline
+In the background thread, the application receives a raw frame. It executes the YOLOv8 model prediction. For each predicted instance, it retrieves the classification index and the segmentation polygon points (`results.masks.xy`). It then overlays a transparent color mask (using OpenCV `fillPoly` and `polylines` with a 40% weighted alpha blend) and writes the output frame to a shared queue.
+
+4.3 Tkinter Quality Dashboard
+The dashboard UI was built from scratch with Tkinter, featuring a high-contrast dark theme.
+- Left Sidebar: Shows real-time class counters, a checklist indicating which rules are met/unmet, and a massive flag status panel.
+- Center Feed: Displays the live camera feed with transparent, color-coded segmentation masks and a "PASS" / "REJECT" HUD overlay.
+- Control Bar: Features zoom, contrast, brightness, recording, and snapshot buttons.
+
+4.4 Dockerisation and Deployment
+The application was dockerised using a `Dockerfile` specifying a Python base image with OpenCV, Tkinter, and PyTorch dependencies. Environment variables are used to configure camera source URLs and local weights paths, making deployment simple across Windows and Linux systems on the shop floor.
+
+Chapter 5: Results and Performance
+5.1 Detection Output
+During live testing, the system demonstrated consistent detection of GSL components. The model successfully distinguished between the metal inserts and the rubber bushes surrounding them, even when partially occluded by the operator's hands. Bounding boxes and segmented polygon boundaries are drawn smoothly with minimal jitter.
+
+5.2 Checklist and Flag Display
+The quality flag responds dynamically to the status of the assembly table. When an empty bracket is placed, the checklist shows "Bracket: ✓", but "Inserts: ✗", "Bushes: ✗", showing a RED FLAG. Once all components are populated, the dashboard changes to GREEN within 100 milliseconds, ensuring the operator receives instant feedback.
+
+Chapter 6: Challenges and Solutions
+- Challenge: Vanishing Small Parts.
+  - Solution: Re-trained the model with `imgsz=320` and disabled mosaic augmentation, preserving structural detail for inserts and bushes.
+- Challenge: API Upload Bottlenecks.
+  - Solution: Wrote a multi-threaded uploader (`upload_auto_annotations_fast.py`) using Python's `ThreadPoolExecutor` (10 workers) to upload dataset frames concurrently.
+- Challenge: UI Freeze During CPU Inference.
+  - Solution: Decoupled camera frame reading and YOLOv8 inference onto a separate daemon thread, updating Tkinter using `after_idle` calls.
+
+Chapter 7: Conclusion and Future Scope
+This project successfully delivered a fully automated, AI-based GSL assembly component verification dashboard. By shifting from manual inspections to real-time YOLOv8 instance segmentation, TATA Motors can prevent human error in component assembly. The operator dashboard provides a clear, high-visibility Green/Red flag system.
+
+7.1 Future Scope
+- Modbus PLC Integration: Sending the Green/Red flag status directly to a PLC to lock/unlock the next conveyor line segment.
+- Edge TPU Deployment: Porting the model to NVIDIA Jetson or Google Coral for faster inference rates.
+- Operator Ergonomics: Analyzing assembly time per worker to optimize workstation layouts.
+
+Chapter 8: References
+- Ultralytics YOLOv8 Documentation. Available at: https://docs.ultralytics.com
+- OpenCV Library Documentation. Available at: https://docs.opencv.org
+- Tkinter GUI Documentation. Available at: https://docs.python.org/3/library/tkinter.html
+- Roboflow API Documentation. Available at: https://docs.roboflow.com
+
+— End of Report —

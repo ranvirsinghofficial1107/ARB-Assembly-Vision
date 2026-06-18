@@ -1,0 +1,27 @@
+# Python caches
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+.venv/
+
+# Large Datasets and folders
+dataset_yolo_1200/
+dataset_clean/
+runs/
+
+# Large binaries and archives
+*.zip
+*.pt
+*.avi
+*.mp4
+*.log
+*.docx
+
+# Track essential application assets specifically
+!best.pt
+!step1.mp4
+!step2.mp4
+!step3.avi
+!step4.avi

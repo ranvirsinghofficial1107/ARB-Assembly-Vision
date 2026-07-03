@@ -1,0 +1,15 @@
+[
+  {
+    "name": "My Camera",
+    "type": "webcam",
+    "webcam_index": "1",
+    "ip_label": "Camera 1",
+    "ip_addr": "192.168.1.100",
+    "ip_port": "554",
+    "ip_user": "admin",
+    "ip_pass": "",
+    "ip_path": "/stream1",
+    "ip_proto": "rtsp",
+    "ip_custom": ""
+  }
+]

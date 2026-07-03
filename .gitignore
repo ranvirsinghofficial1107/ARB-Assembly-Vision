@@ -9,6 +9,7 @@ venv/
 # Large Datasets and folders
 dataset_yolo_1200/
 dataset_clean/
+dataset_arb/
 runs/
 
 # Large binaries and archives
